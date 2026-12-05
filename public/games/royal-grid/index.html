@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Royal Grid</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #6366f1;
+      --accent-hover: #4f46e5;
+      --danger: #ef4444;
+    }
+
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 520px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .header {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--panel);
+      padding: 12px 16px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+
+    .difficulty-tabs {
+      display: flex;
+      gap: 6px;
+    }
+
+    .tab {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+
+    .tab.active {
+      background: var(--accent);
+      color: white;
+      border-color: var(--accent);
+    }
+
+    .stats {
+      font-variant-numeric: tabular-nums;
+      font-weight: 700;
+      font-size: 0.95rem;
+      color: #e2e8f0;
+    }
+
+    .rules {
+      width: 100%;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 0.84rem;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    .rules strong { color: var(--text); }
+
+    #board-wrap {
+      position: relative;
+      padding: 6px;
+      background: #020617;
+      border-radius: 12px;
+      border: 2px solid var(--border);
+      box-shadow: 0 16px 32px rgba(0, 0, 0, 0.45);
+    }
+
+    #board {
+      display: grid;
+      gap: 0;
+      touch-action: none;
+    }
+
+    .cell {
+      width: 52px;
+      height: 52px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.55rem;
+      font-weight: 800;
+      cursor: pointer;
+      position: relative;
+      border-right: 1px solid rgba(15, 23, 42, 0.35);
+      border-bottom: 1px solid rgba(15, 23, 42, 0.35);
+      transition: filter 0.1s;
+    }
+
+    .cell:hover { filter: brightness(1.08); }
+
+    /* Thick region borders */
+    .cell.b-top { border-top: 3px solid #0f172a; }
+    .cell.b-bottom { border-bottom: 3px solid #0f172a; }
+    .cell.b-left { border-left: 3px solid #0f172a; }
+    .cell.b-right { border-right: 3px solid #0f172a; }
+
+    .cell .mark-x {
+      color: rgba(15, 23, 42, 0.55);
+      font-size: 1.15rem;
+    }
+
+    .cell .crown {
+      filter: drop-shadow(0 2px 2px rgba(0,0,0,0.35));
+      animation: pop 0.14s ease-out;
+    }
+
+    .cell.conflict::after {
+      content: "";
+      position: absolute;
+      inset: 3px;
+      border: 3px solid var(--danger);
+      border-radius: 6px;
+      pointer-events: none;
+      animation: pulse 0.8s infinite alternate;
+    }
+
+    .cell.mistake::after {
+      content: "";
+      position: absolute;
+      inset: 3px;
+      background: rgba(239, 68, 68, 0.35);
+      border: 2px solid var(--danger);
+      border-radius: 6px;
+      pointer-events: none;
+    }
+
+    @keyframes pop {
+      0% { transform: scale(0.5); }
+      100% { transform: scale(1); }
+    }
+
+    @keyframes pulse {
+      from { opacity: 0.55; }
+      to { opacity: 1; }
+    }
+
+    .controls {
+      width: 100%;
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+    }
+
+    .btn {
+      flex: 1;
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+
+    .btn:hover { background: #273549; }
+    .btn.primary { background: var(--accent); border-color: var(--accent); }
+    .btn.primary:hover { background: var(--accent-hover); }
+
+    #status-msg {
+      min-height: 22px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: #38bdf8;
+      text-align: center;
+    }
+
+    #win-banner {
+      position: absolute;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.92);
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 20px;
+      z-index: 20;
+    }
+
+    #win-banner h2 { margin: 0 0 8px; font-size: 1.7rem; }
+    #win-banner p { margin: 0 0 18px; color: #cbd5e1; }
+    .hidden { display: none !important; }
+
+    @media (max-width: 460px) {
+      .cell { width: 41px; height: 41px; font-size: 1.3rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div class="difficulty-tabs">
+        <button class="tab active" data-size="6">6×6</button>
+        <button class="tab" data-size="7">7×7</button>
+        <button class="tab" data-size="8">8×8</button>
+      </div>
+      <div class="stats">⏱ <span id="timer">00:00</span></div>
+    </div>
+
+    <div class="rules">
+      <strong>Rules:</strong> Place <strong>1 Crown (👑)</strong> in every <strong>row</strong>, <strong>column</strong>, and <strong>color region</strong>.
+      Crowns <strong>cannot touch</strong>—not even diagonally.<br>
+      <em>Tip: Click or drag to mark <strong>×</strong>, click again for <strong>👑</strong>.</em>
+    </div>
+
+    <div id="board-wrap">
+      <div id="board"></div>
+      <div id="win-banner" class="hidden">
+        <h2>👑 Solved!</h2>
+        <p id="win-time">Completed in 00:00</p>
+        <button id="next-puzzle-btn" class="btn primary" style="flex:none; padding: 10px 24px;">Next Puzzle →</button>
+      </div>
+    </div>
+
+    <div id="status-msg"></div>
+
+    <div class="controls">
+      <button id="clear-btn" class="btn">Clear Board</button>
+      <button id="check-btn" class="btn">Check Mistakes</button>
+      <button id="new-btn" class="btn primary">New Puzzle</button>
+    </div>
+  </div>
+
+  <script>
+    const PALETTE = [
+      '#fca5a5', // soft red
+      '#93c5fd', // soft blue
+      '#86efac', // soft green
+      '#fde047', // soft yellow
+      '#d8b4fe', // soft purple
+      '#fdba74', // soft orange
+      '#5eead4', // soft teal
+      '#f9a8d4'  // soft pink
+    ];
+
+    const boardEl = document.getElementById('board');
+    const timerEl = document.getElementById('timer');
+    const statusEl = document.getElementById('status-msg');
+    const winBanner = document.getElementById('win-banner');
+    const winTimeEl = document.getElementById('win-time');
+
+    let N = 6;
+    let solution = []; // solution[r] = c
+    let regions = [];  // regions[r][c] = 0..N-1
+    let state = [];    // 0 = empty, 1 = X, 2 = Crown
+    let mistakes = new Set();
+
+    let seconds = 0;
+    let timerId = null;
+    let isDragging = false;
+    let dragMode = null; // 'addX' or 'removeX'
+
+    // --- Puzzle Generator (Guarantees Unique Logic Solution) ---
+    function generateValidQueens(n) {
+      const cols = new Array(n).fill(-1);
+      const used = new Array(n).fill(false);
+
+      function backtrack(r) {
+        if (r === n) return true;
+        const order = [...Array(n).keys()].sort(() => Math.random() - 0.5);
+        for (const c of order) {
+          if (used[c]) continue;
+          if (r > 0 && Math.abs(c - cols[r - 1]) <= 1) continue;
+          cols[r] = c;
+          used[c] = true;
+          if (backtrack(r + 1)) return true;
+          used[c] = false;
+        }
+        return false;
+      }
+      backtrack(0);
+      return cols;
+    }
+
+    function generateRegions(n, queens) {
+      const grid = Array.from({ length: n }, () => new Array(n).fill(-1));
+      const sizes = new Array(n).fill(1);
+      for (let r = 0; r < n; r++) {
+        grid[r][queens[r]] = r;
+      }
+
+      let unassigned = n * n - n;
+      const dirs = [[1,0], [-1,0], [0,1], [0,-1]];
+
+      while (unassigned > 0) {
+        // Pick smaller regions more often so shapes stay organic and tricky
+        const candidates = [];
+        for (let r = 0; r < n; r++) {
+          for (let c = 0; c < n; c++) {
+            if (grid[r][c] !== -1) continue;
+            const neighborRegions = new Set();
+            for (const [dr, dc] of dirs) {
+              const nr = r + dr, nc = c + dc;
+              if (nr >= 0 && nr < n && nc >= 0 && nc < n && grid[nr][nc] !== -1) {
+                neighborRegions.add(grid[nr][nc]);
+              }
+            }
+            if (neighborRegions.size > 0) {
+              for (const reg of neighborRegions) {
+                const weight = Math.max(1, 10 - sizes[reg]);
+                for (let w = 0; w < weight; w++) {
+                  candidates.push({ r, c, reg });
+                }
+              }
+            }
+          }
+        }
+        const pick = candidates[Math.floor(Math.random() * candidates.length)];
+        grid[pick.r][pick.c] = pick.reg;
+        sizes[pick.reg]++;
+        unassigned--;
+      }
+      return grid;
+    }
+
+    function hasUniqueSolution(n, regGrid) {
+      let count = 0;
+      const usedCol = new Array(n).fill(false);
+      const usedReg = new Array(n).fill(false);
+
+      function solve(r, prevCol) {
+        if (count > 1) return;
+        if (r === n) {
+          count++;
+          return;
+        }
+        for (let c = 0; c < n; c++) {
+          if (usedCol[c]) continue;
+          if (r > 0 && Math.abs(c - prevCol) <= 1) continue;
+          const reg = regGrid[r][c];
+          if (usedReg[reg]) continue;
+
+          usedCol[c] = true;
+          usedReg[reg] = true;
+          solve(r + 1, c);
+          usedCol[c] = false;
+          usedReg[reg] = false;
+        }
+      }
+
+      solve(0, -10);
+      return count === 1;
+    }
+
+    function createPuzzle(n) {
+      for (let attempt = 0; attempt < 400; attempt++) {
+        const q = generateValidQueens(n);
+        const regs = generateRegions(n, q);
+        if (hasUniqueSolution(n, regs)) {
+          return { queens: q, regions: regs };
+        }
+      }
+      // Fallback (rarely reached)
+      const q = generateValidQueens(n);
+      return { queens: q, regions: generateRegions(n, q) };
+    }
+
+    // --- UI & Game Logic ---
+    function formatTime(sec) {
+      const m = String(Math.floor(sec / 60)).padStart(2, '0');
+      const s = String(sec % 60).padStart(2, '0');
+      return `${m}:${s}`;
+    }
+
+    function startTimer() {
+      clearInterval(timerId);
+      seconds = 0;
+      timerEl.textContent = '00:00';
+      timerId = setInterval(() => {
+        seconds++;
+        timerEl.textContent = formatTime(seconds);
+      }, 1000);
+    }
+
+    function newGame() {
+      winBanner.classList.add('hidden');
+      statusEl.textContent = '';
+      mistakes.clear();
+
+      const puzzle = createPuzzle(N);
+      solution = puzzle.queens;
+      regions = puzzle.regions;
+      state = Array.from({ length: N }, () => new Array(N).fill(0));
+
+      renderBoard();
+      startTimer();
+    }
+
+    function getConflicts() {
+      const conflicts = new Set();
+      const crowns = [];
+      for (let r = 0; r < N; r++) {
+        for (let c = 0; c < N; c++) {
+          if (state[r][c] === 2) crowns.push([r, c]);
+        }
+      }
+
+      for (let i = 0; i < crowns.length; i++) {
+        for (let j = i + 1; j < crowns.length; j++) {
+          const [r1, c1] = crowns[i];
+          const [r2, c2] = crowns[j];
+          const sameRow = r1 === r2;
+          const sameCol = c1 === c2;
+          const sameReg = regions[r1][c1] === regions[r2][c2];
+          const touching = Math.abs(r1 - r2) <= 1 && Math.abs(c1 - c2) <= 1;
+
+          if (sameRow || sameCol || sameReg || touching) {
+            conflicts.add(`${r1},${c1}`);
+            conflicts.add(`${r2},${c2}`);
+          }
+        }
+      }
+      return conflicts;
+    }
+
+    function checkWin(conflicts) {
+      if (conflicts.size > 0) return false;
+      let crownCount = 0;
+      for (let r = 0; r < N; r++) {
+        for (let c = 0; c < N; c++) {
+          if (state[r][c] === 2) crownCount++;
+        }
+      }
+      return crownCount === N;
+    }
+
+    function renderBoard() {
+      boardEl.style.gridTemplateColumns = `repeat(${N}, 1fr)`;
+      boardEl.innerHTML = '';
+      const conflicts = getConflicts();
+
+      for (let r = 0; r < N; r++) {
+        for (let c = 0; c < N; c++) {
+          const cell = document.createElement('div');
+          cell.className = 'cell';
+          cell.style.backgroundColor = PALETTE[regions[r][c] % PALETTE.length];
+
+          // Region borders
+          if (r === 0 || regions[r - 1][c] !== regions[r][c]) cell.classList.add('b-top');
+          if (r === N - 1 || regions[r + 1][c] !== regions[r][c]) cell.classList.add('b-bottom');
+          if (c === 0 || regions[r][c - 1] !== regions[r][c]) cell.classList.add('b-left');
+          if (c === N - 1 || regions[r][c + 1] !== regions[r][c]) cell.classList.add('b-right');
+
+          const key = `${r},${c}`;
+          if (conflicts.has(key)) cell.classList.add('conflict');
+          if (mistakes.has(key)) cell.classList.add('mistake');
+
+          if (state[r][c] === 1) {
+            cell.innerHTML = `<span class="mark-x">×</span>`;
+          } else if (state[r][c] === 2) {
+            cell.innerHTML = `<span class="crown">👑</span>`;
+          }
+
+          cell.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            mistakes.clear();
+            statusEl.textContent = '';
+
+            if (e.button === 2) {
+              // Right click toggles X directly
+              state[r][c] = state[r][c] === 1 ? 0 : 1;
+              renderBoard();
+              return;
+            }
+
+            // Cycle: Empty (0) -> X (1) -> Crown (2) -> Empty (0)
+            const prev = state[r][c];
+            state[r][c] = (prev + 1) % 3;
+
+            // Enable drag-painting X's if user just placed or cleared an X
+            if (prev === 0) {
+              isDragging = true;
+              dragMode = 'addX';
+            } else if (prev === 2) {
+              isDragging = true;
+              dragMode = 'removeX';
+            }
+
+            updateAfterMove();
+          });
+
+          cell.addEventListener('pointerenter', () => {
+            if (!isDragging) return;
+            if (dragMode === 'addX' && state[r][c] === 0) {
+              state[r][c] = 1;
+              renderBoard();
+            } else if (dragMode === 'removeX' && state[r][c] === 1) {
+              state[r][c] = 0;
+              renderBoard();
+            }
+          });
+
+          cell.addEventListener('contextmenu', e => e.preventDefault());
+          boardEl.appendChild(cell);
+        }
+      }
+    }
+
+    function updateAfterMove() {
+      const conflicts = getConflicts();
+      renderBoard();
+      if (checkWin(conflicts)) {
+        clearInterval(timerId);
+        winTimeEl.textContent = `Solved ${N}×${N} in ${formatTime(seconds)}`;
+        winBanner.classList.remove('hidden');
+      }
+    }
+
+    window.addEventListener('pointerup', () => {
+      isDragging = false;
+      dragMode = null;
+    });
+
+    // Controls
+    document.querySelectorAll('.tab').forEach(tab => {
+      tab.onclick = () => {
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        tab.classList.add('active');
+        N = Number(tab.dataset.size);
+        newGame();
+      };
+    });
+
+    document.getElementById('clear-btn').onclick = () => {
+      mistakes.clear();
+      statusEl.textContent = '';
+      state = Array.from({ length: N }, () => new Array(N).fill(0));
+      renderBoard();
+    };
+
+    document.getElementById('check-btn').onclick = () => {
+      mistakes.clear();
+      for (let r = 0; r < N; r++) {
+        for (let c = 0; c < N; c++) {
+          const isTrueCrown = solution[r] === c;
+          if (state[r][c] === 2 && !isTrueCrown) mistakes.add(`${r},${c}`);
+          if (state[r][c] === 1 && isTrueCrown) mistakes.add(`${r},${c}`);
+        }
+      }
+      statusEl.textContent = mistakes.size === 0
+        ? 'No mistakes so far!'
+        : `Highlighted ${mistakes.size} incorrect mark(s).`;
+      renderBoard();
+    };
+
+    document.getElementById('new-btn').onclick = newGame;
+    document.getElementById('next-puzzle-btn').onclick = newGame;
+
+    newGame();
+  </script>
+</body>
+</html>

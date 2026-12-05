@@ -3,27 +3,26 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>My Arcade Hub</title>
+  <title>Arcade Hub</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
   <!-- Main Menu View -->
   <div id="hub-view">
     <header class="topbar">
-      <h1>👾 My Arcade Hub</h1>
-      <button id="open-upload-btn" class="btn primary">+ Add Game</button>
+      <h1>👾 Arcade Hub</h1>
     </header>
 
     <main>
       <div id="games-grid" class="grid"></div>
-      <p id="empty-state" class="empty hidden">No games yet. Click <strong>+ Add Game</strong> to upload your first ZIP!</p>
+      <p id="empty-state" class="empty hidden">No games available right now.</p>
     </main>
   </div>
 
   <!-- Active Game Player View -->
   <div id="player-view" class="hidden">
     <div class="player-bar">
-      <button id="back-btn" class="btn">← Back to Hub</button>
+      <button id="back-btn" class="btn">← Back to Menu</button>
       <span id="active-game-title">Game Title</span>
       <div class="player-actions">
         <button id="reload-btn" class="btn">↻ Restart</button>
@@ -31,40 +30,6 @@
       </div>
     </div>
     <iframe id="game-frame" src="" allowfullscreen></iframe>
-  </div>
-
-  <!-- Upload Modal -->
-  <div id="upload-modal" class="modal hidden">
-    <div class="modal-card">
-      <div class="modal-header">
-        <h2>Upload New Game</h2>
-        <button id="close-upload-btn" class="close-x">×</button>
-      </div>
-      <form id="upload-form">
-        <label>
-          Game Title *
-          <input type="text" name="title" placeholder="e.g., Flappy Potato" required />
-        </label>
-        <label>
-          Icon Emoji
-          <input type="text" name="emoji" value="🕹️" maxlength="4" />
-        </label>
-        <label>
-          Short Description
-          <input type="text" name="description" placeholder="Dodge the flying forks!" />
-        </label>
-        <label>
-          Game Files (.zip containing index.html) *
-          <input type="file" name="gameZip" accept=".zip" required />
-        </label>
-        <label>
-          Admin Password *
-          <input type="password" name="password" placeholder="Server upload password" required />
-        </label>
-        <p id="upload-error" class="error hidden"></p>
-        <button type="submit" class="btn primary full-width">Upload & Publish</button>
-      </form>
-    </div>
   </div>
 
   <script src="app.js"></script>

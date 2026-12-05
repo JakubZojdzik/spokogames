@@ -5,10 +5,6 @@ const emptyState = document.getElementById('empty-state');
 const gameFrame = document.getElementById('game-frame');
 const activeGameTitle = document.getElementById('active-game-title');
 
-const uploadModal = document.getElementById('upload-modal');
-const uploadForm = document.getElementById('upload-form');
-const uploadError = document.getElementById('upload-error');
-
 async function loadGames() {
   const res = await fetch('/api/games');
   const games = await res.json();
@@ -42,7 +38,7 @@ function launchGame(game) {
 }
 
 document.getElementById('back-btn').onclick = () => {
-  gameFrame.src = ''; // Unloads game & stops audio/loops
+  gameFrame.src = '';
   playerView.classList.add('hidden');
   hubView.classList.remove('hidden');
 };
@@ -53,38 +49,6 @@ document.getElementById('reload-btn').onclick = () => {
 
 document.getElementById('fullscreen-btn').onclick = () => {
   if (gameFrame.requestFullscreen) gameFrame.requestFullscreen();
-};
-
-// Upload Modal Controls
-document.getElementById('open-upload-btn').onclick = () => {
-  uploadError.classList.add('hidden');
-  uploadModal.classList.remove('hidden');
-};
-
-document.getElementById('close-upload-btn').onclick = () => {
-  uploadModal.classList.add('hidden');
-};
-
-uploadForm.onsubmit = async (e) => {
-  e.preventDefault();
-  uploadError.classList.add('hidden');
-
-  const formData = new FormData(uploadForm);
-  const res = await fetch('/api/upload', {
-    method: 'POST',
-    body: formData
-  });
-
-  const data = await res.json();
-  if (!res.ok) {
-    uploadError.textContent = data.error || 'Upload failed.';
-    uploadError.classList.remove('hidden');
-    return;
-  }
-
-  uploadForm.reset();
-  uploadModal.classList.add('hidden');
-  loadGames();
 };
 
 loadGames();

@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Close the Pop-Up</title>
+  <style>
+    * { box-sizing: border-box; user-select: none; }
+    body {
+      margin: 0;
+      height: 100vh;
+      overflow: hidden;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: #1e293b;
+      color: #f8fafc;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    #hud {
+      width: 100%;
+      padding: 14px 24px;
+      background: #0f172a;
+      display: flex;
+      justify-content: space-between;
+      font-weight: 700;
+      font-size: 1.1rem;
+      border-bottom: 2px solid #334155;
+      z-index: 10;
+    }
+    #stage-hint { color: #38bdf8; }
+    #timer { color: #f43f5e; }
+    #arena {
+      position: relative;
+      width: 100%;
+      flex: 1;
+    }
+    .popup {
+      position: absolute;
+      width: 320px;
+      background: #f1f5f9;
+      color: #0f172a;
+      border: 3px solid #3b82f6;
+      border-radius: 8px;
+      box-shadow: 0 20px 35px rgba(0,0,0,0.5);
+      overflow: hidden;
+      transition: transform 0.08s ease-out;
+    }
+    .popup-header {
+      background: linear-gradient(90deg, #2563eb, #3b82f6);
+      color: white;
+      padding: 8px 12px;
+      font-weight: bold;
+      font-size: 0.9rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .popup-body {
+      padding: 18px;
+      text-align: center;
+    }
+    .popup-body h3 { margin: 0 0 8px; font-size: 1.15rem; }
+    .popup-body p { margin: 0 0 14px; font-size: 0.9rem; color: #475569; }
+    .fake-cta {
+      background: #22c55e;
+      color: white;
+      border: none;
+      padding: 10px 18px;
+      border-radius: 6px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .fake-cta:hover { background: #16a34a; }
+    .close-btn {
+      position: absolute;
+      width: 26px;
+      height: 26px;
+      background: #ef4444;
+      color: white;
+      border: 2px solid white;
+      border-radius: 4px;
+      font-weight: 900;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      z-index: 20;
+    }
+    .decoy-btn {
+      background: #94a3b8;
+      color: #f8fafc;
+    }
+    #overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.9);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      z-index: 50;
+      padding: 20px;
+    }
+    #overlay h1 { font-size: 2.2rem; margin-bottom: 10px; }
+    #overlay p { color: #cbd5e1; max-width: 420px; margin-bottom: 24px; line-height: 1.5; }
+    #start-btn {
+      background: #6366f1;
+      color: white;
+      border: none;
+      padding: 14px 28px;
+      font-size: 1.1rem;
+      font-weight: bold;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    #start-btn:hover { background: #4f46e5; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div id="hud">
+    <span>Stage: <span id="stage-num">1</span>/5</span>
+    <span id="stage-hint">Just click the X!</span>
+    <span>Time: <span id="timer">30.0</span>s</span>
+  </div>
+
+  <div id="arena"></div>
+
+  <div id="overlay">
+    <h1 id="overlay-title">🪟 Close the Pop-Up</h1>
+    <p id="overlay-desc">You just want to read your article, but a cursed ad popped up. Close all 5 stages before your patience (and the timer) runs out.</p>
+    <button id="start-btn">Start Browsing</button>
+  </div>
+
+  <script>
+    const arena = document.getElementById('arena');
+    const stageNumEl = document.getElementById('stage-num');
+    const stageHintEl = document.getElementById('stage-hint');
+    const timerEl = document.getElementById('timer');
+    const overlay = document.getElementById('overlay');
+    const overlayTitle = document.getElementById('overlay-title');
+    const overlayDesc = document.getElementById('overlay-desc');
+    const startBtn = document.getElementById('start-btn');
+
+    let stage = 1;
+    let timeLeft = 30.0;
+    let timerInterval = null;
+    let animFrame = null;
+
+    const stages = [
+      {
+        title: "🎉 CONGRATULATIONS!",
+        text: "You are the 1,000,000th visitor! Claim your free toaster now!",
+        hint: "Stage 1: It's a bit jumpy.",
+        setup(popup, xBtn) {
+          let dodges = 0;
+          xBtn.addEventListener('mouseenter', () => {
+            if (dodges < 4) {
+              dodges++;
+              movePopupRandom(popup);
+            }
+          });
+        }
+      },
+      {
+        title: "⚠️ VIRUS DETECTED (420)",
+        text: "Your mouse cursor is infected! Download MoreRAM.exe immediately.",
+        hint: "Stage 2: Find the REAL close button.",
+        setup(popup, xBtn) {
+          for (let i = 0; i < 6; i++) {
+            const decoy = document.createElement('button');
+            decoy.className = 'close-btn decoy-btn';
+            decoy.textContent = 'X';
+            decoy.style.top = (6 + Math.random() * 140) + 'px';
+            decoy.style.left = (10 + Math.random() * 270) + 'px';
+            decoy.onclick = () => {
+              timeLeft = Math.max(0, timeLeft - 2);
+              decoy.textContent = '🤡';
+            };
+            popup.appendChild(decoy);
+          }
+          xBtn.style.top = '135px';
+          xBtn.style.left = '12px';
+        }
+      },
+      {
+        title: "🍪 WE VALUE YOUR PRIVACY",
+        text: "Accept 14,902 tracking cookies to continue breathing.",
+        hint: "Stage 3: The X button escaped the window!",
+        setup(popup, xBtn) {
+          arena.appendChild(xBtn); // Detach from popup!
+          let vx = 4.2, vy = 3.6;
+          let bx = 200, by = 200;
+          function bounce() {
+            const maxX = arena.clientWidth - 30;
+            const maxY = arena.clientHeight - 30;
+            bx += vx; by += vy;
+            if (bx <= 0 || bx >= maxX) vx *= -1;
+            if (by <= 0 || by >= maxY) vy *= -1;
+            xBtn.style.left = bx + 'px';
+            xBtn.style.top = by + 'px';
+            animFrame = requestAnimationFrame(bounce);
+          }
+          bounce();
+        }
+      },
+      {
+        title: "🔥 HOT SINGLES IN LOCALHOST",
+        text: "127.0.0.1 wants to connect with you right now!",
+        hint: "Stage 4: Shrink ray activated.",
+        setup(popup, xBtn) {
+          let scale = 1;
+          xBtn.addEventListener('mouseenter', () => {
+            if (scale > 0.45) {
+              scale -= 0.15;
+              xBtn.style.transform = `scale(${scale})`;
+              movePopupRandom(popup);
+            }
+          });
+        }
+      },
+      {
+        title: "💀 FINAL BOSS: TERMS OF SERVICE",
+        text: "By closing this window you agree to give us your firstborn.",
+        hint: "Stage 5: Defeat all 3 windows!",
+        multi: 3
+      }
+    ];
+
+    function movePopupRandom(popup) {
+      const maxX = Math.max(10, arena.clientWidth - 330);
+      const maxY = Math.max(10, arena.clientHeight - 190);
+      popup.style.left = Math.floor(Math.random() * maxX) + 'px';
+      popup.style.top = Math.floor(Math.random() * maxY) + 'px';
+    }
+
+    function createPopup(cfg, onClose) {
+      const popup = document.createElement('div');
+      popup.className = 'popup';
+      popup.innerHTML = `
+        <div class="popup-header">
+          <span>Ad • Sponsored</span>
+        </div>
+        <div class="popup-body">
+          <h3>${cfg.title}</h3>
+          <p>${cfg.text}</p>
+          <button class="fake-cta">CLAIM NOW</button>
+        </div>
+      `;
+
+      const xBtn = document.createElement('button');
+      xBtn.className = 'close-btn';
+      xBtn.textContent = '✕';
+      xBtn.style.top = '5px';
+      xBtn.style.right = '6px';
+
+      popup.querySelector('.fake-cta').onclick = () => {
+        timeLeft = Math.max(0, timeLeft - 3);
+        movePopupRandom(popup);
+      };
+
+      xBtn.onclick = () => {
+        xBtn.remove();
+        popup.remove();
+        onClose();
+      };
+
+      popup.appendChild(xBtn);
+      arena.appendChild(popup);
+      movePopupRandom(popup);
+      return { popup, xBtn };
+    }
+
+    function loadStage(num) {
+      cancelAnimationFrame(animFrame);
+      arena.innerHTML = '';
+      stage = num;
+      stageNumEl.textContent = stage;
+
+      const cfg = stages[stage - 1];
+      stageHintEl.textContent = cfg.hint;
+
+      if (cfg.multi) {
+        let remaining = cfg.multi;
+        for (let i = 0; i < cfg.multi; i++) {
+          const { popup, xBtn } = createPopup(cfg, () => {
+            remaining--;
+            if (remaining <= 0) winGame();
+          });
+          xBtn.addEventListener('mouseenter', () => {
+            if (Math.random() < 0.5) movePopupRandom(popup);
+          });
+        }
+      } else {
+        const { popup, xBtn } = createPopup(cfg, () => {
+          if (stage < stages.length) {
+            loadStage(stage + 1);
+          } else {
+            winGame();
+          }
+        });
+        if (cfg.setup) cfg.setup(popup, xBtn);
+      }
+    }
+
+    function startGame() {
+      timeLeft = 30.0;
+      overlay.classList.add('hidden');
+      loadStage(1);
+      clearInterval(timerInterval);
+      timerInterval = setInterval(() => {
+        timeLeft -= 0.1;
+        if (timeLeft <= 0) {
+          timeLeft = 0;
+          loseGame();
+        }
+        timerEl.textContent = timeLeft.toFixed(1);
+      }, 100);
+    }
+
+    function winGame() {
+      clearInterval(timerInterval);
+      cancelAnimationFrame(animFrame);
+      overlayTitle.textContent = "🏆 Ad Blocked!";
+      overlayDesc.textContent = `You closed every pop-up with ${timeLeft.toFixed(1)}s left on the clock. Peace at last.`;
+      startBtn.textContent = "Play Again";
+      overlay.classList.remove('hidden');
+    }
+
+    function loseGame() {
+      clearInterval(timerInterval);
+      cancelAnimationFrame(animFrame);
+      arena.innerHTML = '';
+      overlayTitle.textContent = "💥 Browser Crashed!";
+      overlayDesc.textContent = "You ran out of time and accidentally installed 19 toolbars.";
+      startBtn.textContent = "Try Again";
+      overlay.classList.remove('hidden');
+    }
+
+    startBtn.onclick = startGame;
+  </script>
+</body>
+</html>
