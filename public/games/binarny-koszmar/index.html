@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Binarny Koszmar</title>
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --panel: #151c2c;
+      --cell-bg: #1e293b;
+      --cell-fixed: #0f172a;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #6366f1;
+      --accent-hover: #4f46e5;
+      --daily: #0ea5e9;
+      --zero: #38bdf8;
+      --one: #fb7185;
+      --danger: #ef4444;
+    }
+
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 600px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .header {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      background: var(--panel);
+      padding: 12px 16px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+
+    .tabs {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .tab {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+
+    .tab.active {
+      background: var(--accent);
+      color: white;
+      border-color: var(--accent);
+    }
+
+    .tab.daily-tab.active {
+      background: var(--daily);
+      border-color: var(--daily);
+    }
+
+    .stats {
+      font-variant-numeric: tabular-nums;
+      font-weight: 700;
+      font-size: 0.95rem;
+      color: #e2e8f0;
+    }
+
+    #daily-banner {
+      width: 100%;
+      background: rgba(14, 165, 233, 0.14);
+      border: 1px solid rgba(14, 165, 233, 0.45);
+      color: #7dd3fc;
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      text-align: center;
+    }
+
+    .rules {
+      width: 100%;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 0.83rem;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    .rules strong { color: var(--text); }
+
+    #board-wrap {
+      position: relative;
+      padding: 8px;
+      background: #060911;
+      border-radius: 12px;
+      border: 2px solid var(--border);
+      box-shadow: 0 18px 36px rgba(0, 0, 0, 0.55);
+    }
+
+    #board {
+      display: grid;
+      gap: 3px;
+    }
+
+    .cell {
+      width: 42px;
+      height: 42px;
+      background: var(--cell-bg);
+      border: 1px solid #293548;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.25rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      cursor: pointer;
+      transition: background 0.1s, transform 0.08s;
+    }
+
+    .cell:hover:not(.fixed) {
+      background: #28364d;
+    }
+
+    .cell.fixed {
+      background: var(--cell-fixed);
+      border-color: #1e293b;
+      cursor: default;
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.05);
+    }
+
+    .cell.val-0 { color: var(--zero); }
+    .cell.val-1 { color: var(--one); }
+
+    .cell.fixed.val-0 { color: #7dd3fc; opacity: 0.85; }
+    .cell.fixed.val-1 { color: #fda4af; opacity: 0.85; }
+
+    .cell.mistake {
+      background: rgba(239, 68, 68, 0.25) !important;
+      border-color: var(--danger) !important;
+    }
+
+    .controls {
+      width: 100%;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      flex: 1;
+      min-width: 110px;
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+
+    .btn:hover { background: #222d44; }
+    .btn.primary { background: var(--accent); border-color: var(--accent); }
+    .btn.primary:hover { background: var(--accent-hover); }
+
+    #status-msg {
+      min-height: 22px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: #38bdf8;
+      text-align: center;
+    }
+
+    #win-banner {
+      position: absolute;
+      inset: 0;
+      background: rgba(11, 15, 25, 0.94);
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 20px;
+      z-index: 20;
+    }
+
+    #win-banner h2 { margin: 0 0 8px; font-size: 1.7rem; }
+    #win-banner p { margin: 0 0 18px; color: #cbd5e1; max-width: 340px; }
+
+    .hidden { display: none !important; }
+
+    @media (max-width: 560px) {
+      .cell { width: 27px; height: 27px; font-size: 0.95rem; border-radius: 4px; }
+      #board { gap: 2px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div class="tabs">
+        <button class="tab daily-tab active" data-mode="daily">📅 Wyzwanie dnia (12×12)</button>
+        <button class="tab" data-mode="10">10×10 (Trudny)</button>
+        <button class="tab" data-mode="12">12×12 (Koszmar)</button>
+      </div>
+      <div class="stats">⏱ <span id="timer">00:00</span></div>
+    </div>
+
+    <div id="daily-banner">📅 Wyzwanie dnia (<span id="daily-date"></span>) — identyczna, bezlitosna plansza dla każdego!</div>
+
+    <div class="rules">
+      <strong>3 zasady:</strong><br>
+      1. Wpisz <strong>0</strong> lub <strong>1</strong> — maksymalnie <strong>dwie</strong> takie same cyfry obok siebie (poziomo i pionowo).<br>
+      2. Każdy wiersz i każda kolumna ma <strong>tyle samo 0 co 1</strong> (po <span id="half-n">6</span> na linię).<br>
+      3. <strong>Żadne dwa wiersze</strong> ani <strong>żadne dwie kolumny</strong> nie mogą być identyczne.<br>
+      <em>Kliknij pole, aby przełączyć: puste → <strong>0</strong> → <strong>1</strong> (prawy przycisk: <strong>1</strong> → <strong>0</strong>).</em>
+    </div>
+
+    <div id="board-wrap">
+      <div id="board"></div>
+      <div id="win-banner" class="hidden">
+        <h2>💀 Koszmar pokonany!</h2>
+        <p id="win-time">Rozwiązano w 00:00</p>
+        <button id="next-puzzle-btn" class="btn primary" style="flex:none; padding: 10px 24px;">Następna plansza →</button>
+      </div>
+    </div>
+
+    <div id="status-msg"></div>
+
+    <div class="controls">
+      <button id="undo-btn" class="btn">↶ Cofnij</button>
+      <button id="clear-btn" class="btn">Wyczyść</button>
+      <button id="check-btn" class="btn">Sprawdź błędy</button>
+      <button id="new-btn" class="btn primary hidden">Nowa plansza</button>
+    </div>
+  </div>
+
+  <script>
+    const boardEl = document.getElementById('board');
+    const timerEl = document.getElementById('timer');
+    const statusEl = document.getElementById('status-msg');
+    const winBanner = document.getElementById('win-banner');
+    const winTimeEl = document.getElementById('win-time');
+    const dailyBanner = document.getElementById('daily-banner');
+    const dailyDateEl = document.getElementById('daily-date');
+    const halfNEl = document.getElementById('half-n');
+    const newBtn = document.getElementById('new-btn');
+    const nextPuzzleBtn = document.getElementById('next-puzzle-btn');
+
+    let mode = 'daily';
+    let N = 12;
+    let solution = []; // 2D array of 0 | 1
+    let initial = [];  // 2D array of -1 | 0 | 1
+    let board = [];    // 2D array of -1 | 0 | 1
+    let history = [];
+    let mistakes = new Set();
+
+    let seconds = 0;
+    let timerId = null;
+
+    // --- Seeded PRNG ---
+    function getTodayString() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function hashString(str) {
+      let h = 1779033703 ^ str.length;
+      for (let i = 0; i < str.length; i++) {
+        h = Math.imul(h ^ str.charCodeAt(i), 3432918353);
+        h = (h << 13) | (h >>> 19);
+      }
+      return function() {
+        h = Math.imul(h ^ (h >>> 16), 2246822507);
+        h = Math.imul(h ^ (h >>> 13), 3266489909);
+        return (h ^= h >>> 16) >>> 0;
+      };
+    }
+
+    function mulberry32(a) {
+      return function() {
+        let t = a += 0x6D2B79F5;
+        t = Math.imul(t ^ t >>> 15, t | 1);
+        t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+        return ((t ^ t >>> 14) >>> 0) / 4294967296;
+      };
+    }
+
+    // --- Prekomputacja poprawnych wierszy dla danego N ---
+    const validRowsCache = {};
+
+    function getValidRows(n) {
+      if (validRowsCache[n]) return validRowsCache[n];
+      const half = n / 2;
+      const results = [];
+
+      function build(row, zeros, ones) {
+        if (row.length === n) {
+          results.push(row);
+          return;
+        }
+        const len = row.length;
+        if (zeros < half && !(len >= 2 && row[len - 1] === 0 && row[len - 2] === 0)) {
+          build([...row, 0], zeros + 1, ones);
+        }
+        if (ones < half && !(len >= 2 && row[len - 1] === 1 && row[len - 2] === 1)) {
+          build([...row, 1], zeros, ones + 1);
+        }
+      }
+
+      build([], 0, 0);
+      validRowsCache[n] = results;
+      return results;
+    }
+
+    // --- Generator pełnej poprawnej planszy ---
+    function generateFullBoard(n, rng) {
+      const validRows = getValidRows(n);
+      const half = n / 2;
+      const grid = [];
+      const colZeros = new Array(n).fill(0);
+      const colOnes = new Array(n).fill(0);
+      const usedMasks = new Set();
+
+      function rowMask(row) {
+        let m = 0;
+        for (let i = 0; i < n; i++) m = (m << 1) | row[i];
+        return m;
+      }
+
+      function backtrack(r) {
+        if (r === n) {
+          // Sprawdź unikalność kolumn
+          const colMasks = new Set();
+          for (let c = 0; c < n; c++) {
+            let m = 0;
+            for (let rr = 0; rr < n; rr++) m = (m << 1) | grid[rr][c];
+            if (colMasks.has(m)) return false;
+            colMasks.add(m);
+          }
+          return true;
+        }
+
+        const shuffled = [...validRows].sort(() => rng() - 0.5);
+        for (const row of shuffled) {
+          const mask = rowMask(row);
+          if (usedMasks.has(mask)) continue;
+
+          let ok = true;
+          for (let c = 0; c < n; c++) {
+            const v = row[c];
+            if (v === 0 && colZeros[c] + 1 > half) { ok = false; break; }
+            if (v === 1 && colOnes[c] + 1 > half) { ok = false; break; }
+            if (r >= 2 && grid[r - 1][c] === v && grid[r - 2][c] === v) { ok = false; break; }
+          }
+          if (!ok) continue;
+
+          grid.push(row);
+          usedMasks.add(mask);
+          for (let c = 0; c < n; c++) {
+            if (row[c] === 0) colZeros[c]++; else colOnes[c]++;
+          }
+
+          if (backtrack(r + 1)) return true;
+
+          grid.pop();
+          usedMasks.delete(mask);
+          for (let c = 0; c < n; c++) {
+            if (row[c] === 0) colZeros[c]--; else colOnes[c]--;
+          }
+        }
+        return false;
+      }
+
+      backtrack(0);
+      return grid;
+    }
+
+    // --- Solver sprawdzający unikalność rozwiązania ---
+    function hasUniqueSolution(n, puzzle) {
+      const validRows = getValidRows(n);
+      const half = n / 2;
+      const rowCandidates = [];
+
+      for (let r = 0; r < n; r++) {
+        const cands = validRows.filter(cand => {
+          for (let c = 0; c < n; c++) {
+            if (puzzle[r][c] !== -1 && puzzle[r][c] !== cand[c]) return false;
+          }
+          return true;
+        });
+        if (cands.length === 0) return false;
+        rowCandidates.push(cands);
+      }
+
+      // Sortuj wiersze od najmniejszej liczby kandydatów dla błyskawicznego przycinania
+      const order = [...Array(n).keys()].sort((a, b) => rowCandidates[a].length - rowCandidates[b].length);
+      const chosen = new Array(n).fill(null);
+      const usedRowMasks = new Set();
+      const colZeros = new Array(n).fill(0);
+      const colOnes = new Array(n).fill(0);
+      let solutions = 0;
+      let nodes = 0;
+
+      function rowMask(row) {
+        let m = 0;
+        for (let i = 0; i < n; i++) m = (m << 1) | row[i];
+        return m;
+      }
+
+      function dfs(idx) {
+        if (solutions > 1 || nodes > 7000) return;
+        nodes++;
+
+        if (idx === n) {
+          const colMasks = new Set();
+          for (let c = 0; c < n; c++) {
+            let m = 0;
+            for (let r = 0; r < n; r++) m = (m << 1) | chosen[r][c];
+            if (colMasks.has(m)) return;
+            colMasks.add(m);
+          }
+          solutions++;
+          return;
+        }
+
+        const r = order[idx];
+        for (const cand of rowCandidates[r]) {
+          const mask = rowMask(cand);
+          if (usedRowMasks.has(mask)) continue;
+
+          let ok = true;
+          for (let c = 0; c < n; c++) {
+            const v = cand[c];
+            if (v === 0 && colZeros[c] + 1 > half) { ok = false; break; }
+            if (v === 1 && colOnes[c] + 1 > half) { ok = false; break; }
+
+            // Sprawdź trójki z sąsiednimi już przypisanymi wierszami
+            if (r >= 2 && chosen[r - 1] && chosen[r - 2] &&
+                chosen[r - 1][c] === v && chosen[r - 2][c] === v) { ok = false; break; }
+            if (r >= 1 && r + 1 < n && chosen[r - 1] && chosen[r + 1] &&
+                chosen[r - 1][c] === v && chosen[r + 1][c] === v) { ok = false; break; }
+            if (r + 2 < n && chosen[r + 1] && chosen[r + 2] &&
+                chosen[r + 1][c] === v && chosen[r + 2][c] === v) { ok = false; break; }
+          }
+          if (!ok) continue;
+
+          chosen[r] = cand;
+          usedRowMasks.add(mask);
+          for (let c = 0; c < n; c++) {
+            if (cand[c] === 0) colZeros[c]++; else colOnes[c]++;
+          }
+
+          dfs(idx + 1);
+
+          chosen[r] = null;
+          usedRowMasks.delete(mask);
+          for (let c = 0; c < n; c++) {
+            if (cand[c] === 0) colZeros[c]--; else colOnes[c]--;
+          }
+        }
+      }
+
+      dfs(0);
+      return solutions === 1 && nodes <= 7000;
+    }
+
+    function createMinimalPuzzle(n, rng) {
+      const sol = generateFullBoard(n, rng);
+      const puz = sol.map(row => [...row]);
+
+      const coords = [];
+      for (let r = 0; r < n; r++) {
+        for (let c = 0; c < n; c++) {
+          coords.push([r, c]);
+        }
+      }
+      coords.sort(() => rng() - 0.5);
+
+      for (const [r, c] of coords) {
+        const backup = puz[r][c];
+        puz[r][c] = -1;
+        if (!hasUniqueSolution(n, puz)) {
+          puz[r][c] = backup;
+        }
+      }
+
+      return { solution: sol, puzzle: puz };
+    }
+
+    // --- Interfejs i logika rozgrywki ---
+    function formatTime(sec) {
+      const m = String(Math.floor(sec / 60)).padStart(2, '0');
+      const s = String(sec % 60).padStart(2, '0');
+      return `${m}:${s}`;
+    }
+
+    function startTimer() {
+      clearInterval(timerId);
+      seconds = 0;
+      timerEl.textContent = '00:00';
+      timerId = setInterval(() => {
+        seconds++;
+        timerEl.textContent = formatTime(seconds);
+      }, 1000);
+    }
+
+    function newGame() {
+      winBanner.classList.add('hidden');
+      statusEl.textContent = '';
+      mistakes.clear();
+      history = [];
+
+      let rng = Math.random;
+      if (mode === 'daily') {
+        N = 12;
+        const today = getTodayString();
+        dailyDateEl.textContent = today;
+        dailyBanner.classList.remove('hidden');
+        newBtn.classList.add('hidden');
+        nextPuzzleBtn.textContent = 'Zagraj w trybie dowolnym (12×12) →';
+        const seedFn = hashString('binarny-koszmar-' + today);
+        rng = mulberry32(seedFn());
+      } else {
+        N = Number(mode);
+        dailyBanner.classList.add('hidden');
+        newBtn.classList.remove('hidden');
+        nextPuzzleBtn.textContent = 'Następna plansza →';
+      }
+
+      halfNEl.textContent = N / 2;
+
+      const generated = createMinimalPuzzle(N, rng);
+      solution = generated.solution;
+      initial = generated.puzzle;
+      board = initial.map(row => [...row]);
+
+      renderBoard();
+      startTimer();
+    }
+
+    function isBoardCompleteAndValid() {
+      const half = N / 2;
+      const rowMasks = new Set();
+      const colMasks = new Set();
+
+      for (let r = 0; r < N; r++) {
+        let zeros = 0, ones = 0, mask = 0;
+        for (let c = 0; c < N; c++) {
+          const v = board[r][c];
+          if (v === -1) return false;
+          if (v === 0) zeros++; else ones++;
+          if (c >= 2 && board[r][c - 1] === v && board[r][c - 2] === v) return false;
+          mask = (mask << 1) | v;
+        }
+        if (zeros !== half || ones !== half) return false;
+        if (rowMasks.has(mask)) return false;
+        rowMasks.add(mask);
+      }
+
+      for (let c = 0; c < N; c++) {
+        let zeros = 0, ones = 0, mask = 0;
+        for (let r = 0; r < N; r++) {
+          const v = board[r][c];
+          if (v === 0) zeros++; else ones++;
+          if (r >= 2 && board[r - 1][c] === v && board[r - 2][c] === v) return false;
+          mask = (mask << 1) | v;
+        }
+        if (zeros !== half || ones !== half) return false;
+        if (colMasks.has(mask)) return false;
+        colMasks.add(mask);
+      }
+
+      return true;
+    }
+
+    function renderBoard() {
+      boardEl.style.gridTemplateColumns = `repeat(${N}, 1fr)`;
+      boardEl.innerHTML = '';
+
+      for (let r = 0; r < N; r++) {
+        for (let c = 0; c < N; c++) {
+          const cell = document.createElement('div');
+          cell.className = 'cell';
+          const val = board[r][c];
+          const isFixed = initial[r][c] !== -1;
+
+          if (isFixed) cell.classList.add('fixed');
+          if (val === 0) {
+            cell.classList.add('val-0');
+            cell.textContent = '0';
+          } else if (val === 1) {
+            cell.classList.add('val-1');
+            cell.textContent = '1';
+          }
+
+          if (mistakes.has(`${r},${c}`)) {
+            cell.classList.add('mistake');
+          }
+
+          if (!isFixed) {
+            cell.addEventListener('pointerdown', (e) => {
+              e.preventDefault();
+              mistakes.clear();
+              statusEl.textContent = '';
+
+              const prev = board[r][c];
+              let next;
+              if (e.button === 2) {
+                next = prev === -1 ? 1 : (prev === 1 ? 0 : -1);
+              } else {
+                next = prev === -1 ? 0 : (prev === 0 ? 1 : -1);
+              }
+
+              history.push({ r, c, prev });
+              board[r][c] = next;
+              renderBoard();
+
+              if (isBoardCompleteAndValid()) {
+                clearInterval(timerId);
+                const msg = mode === 'daily'
+                  ? `Wyzwanie dnia (${getTodayString()}) rozwiązane w ${formatTime(seconds)}! Dobra, spoko.`
+                  : `Plansza ${N}×${N} rozwiązana w ${formatTime(seconds)}!`;
+                winTimeEl.textContent = msg;
+                winBanner.classList.remove('hidden');
+              }
+            });
+          }
+
+          cell.addEventListener('contextmenu', e => e.preventDefault());
+          boardEl.appendChild(cell);
+        }
+      }
+    }
+
+    // Przyciski i zakładki
+    document.querySelectorAll('.tab').forEach(tab => {
+      tab.onclick = () => {
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        tab.classList.add('active');
+        mode = tab.dataset.mode;
+        newGame();
+      };
+    });
+
+    document.getElementById('undo-btn').onclick = () => {
+      if (history.length === 0) return;
+      mistakes.clear();
+      statusEl.textContent = '';
+      const last = history.pop();
+      board[last.r][last.c] = last.prev;
+      renderBoard();
+    };
+
+    document.getElementById('clear-btn').onclick = () => {
+      mistakes.clear();
+      statusEl.textContent = '';
+      history = [];
+      board = initial.map(row => [...row]);
+      renderBoard();
+    };
+
+    document.getElementById('check-btn').onclick = () => {
+      mistakes.clear();
+      let filledCount = 0;
+      for (let r = 0; r < N; r++) {
+        for (let c = 0; c < N; c++) {
+          if (initial[r][c] === -1 && board[r][c] !== -1) {
+            filledCount++;
+            if (board[r][c] !== solution[r][c]) {
+              mistakes.add(`${r},${c}`);
+            }
+          }
+        }
+      }
+
+      if (filledCount === 0) {
+        statusEl.textContent = 'Plansza jest jeszcze pusta.';
+      } else if (mistakes.size === 0) {
+        statusEl.textContent = 'Zero błędów w dotychczasowych wpisach!';
+      } else {
+        statusEl.textContent = `Znaleziono błędne pola: ${mistakes.size}.`;
+      }
+      renderBoard();
+    };
+
+    newBtn.onclick = newGame;
+
+    nextPuzzleBtn.onclick = () => {
+      if (mode === 'daily') {
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        document.querySelector('.tab[data-mode="12"]').classList.add('active');
+        mode = '12';
+      }
+      newGame();
+    };
+
+    newGame();
+  </script>
+</body>
+</html>

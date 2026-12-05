@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="pl">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Close the Pop-Up</title>
+  <title>Zamknij okienko</title>
   <style>
     * { box-sizing: border-box; user-select: none; }
     body {
@@ -23,13 +23,15 @@
       background: #0f172a;
       display: flex;
       justify-content: space-between;
+      align-items: center;
       font-weight: 700;
-      font-size: 1.1rem;
+      font-size: 1.05rem;
       border-bottom: 2px solid #334155;
       z-index: 10;
+      gap: 10px;
     }
-    #stage-hint { color: #38bdf8; }
-    #timer { color: #f43f5e; }
+    #stage-hint { color: #38bdf8; text-align: center; }
+    #timer { color: #f43f5e; font-variant-numeric: tabular-nums; }
     #arena {
       position: relative;
       width: 100%;
@@ -51,7 +53,7 @@
       color: white;
       padding: 8px 12px;
       font-weight: bold;
-      font-size: 0.9rem;
+      font-size: 0.88rem;
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -60,7 +62,7 @@
       padding: 18px;
       text-align: center;
     }
-    .popup-body h3 { margin: 0 0 8px; font-size: 1.15rem; }
+    .popup-body h3 { margin: 0 0 8px; font-size: 1.1rem; }
     .popup-body p { margin: 0 0 14px; font-size: 0.9rem; color: #475569; }
     .fake-cta {
       background: #22c55e;
@@ -95,7 +97,7 @@
     #overlay {
       position: fixed;
       inset: 0;
-      background: rgba(15, 23, 42, 0.9);
+      background: rgba(15, 23, 42, 0.93);
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -104,61 +106,109 @@
       z-index: 50;
       padding: 20px;
     }
-    #overlay h1 { font-size: 2.2rem; margin-bottom: 10px; }
-    #overlay p { color: #cbd5e1; max-width: 420px; margin-bottom: 24px; line-height: 1.5; }
-    #start-btn {
+    #overlay h1 { font-size: 2.1rem; margin-bottom: 10px; }
+    #overlay p { color: #cbd5e1; max-width: 440px; margin-bottom: 24px; line-height: 1.5; }
+    .btn-row {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .action-btn {
       background: #6366f1;
       color: white;
       border: none;
-      padding: 14px 28px;
-      font-size: 1.1rem;
+      padding: 13px 22px;
+      font-size: 1rem;
       font-weight: bold;
       border-radius: 8px;
       cursor: pointer;
+      transition: 0.15s;
     }
-    #start-btn:hover { background: #4f46e5; }
+    .action-btn:hover { background: #4f46e5; }
+    .action-btn.daily {
+      background: #0ea5e9;
+    }
+    .action-btn.daily:hover { background: #0284c7; }
     .hidden { display: none !important; }
   </style>
 </head>
 <body>
   <div id="hud">
-    <span>Stage: <span id="stage-num">1</span>/5</span>
-    <span id="stage-hint">Just click the X!</span>
-    <span>Time: <span id="timer">30.0</span>s</span>
+    <span>Etap: <span id="stage-num">1</span>/5 <span id="mode-badge"></span></span>
+    <span id="stage-hint">Po prostu kliknij X!</span>
+    <span>Czas: <span id="timer">300.0</span>s</span>
   </div>
 
   <div id="arena"></div>
 
   <div id="overlay">
-    <h1 id="overlay-title">🪟 Close the Pop-Up</h1>
-    <p id="overlay-desc">You just want to read your article, but a cursed ad popped up. Close all 5 stages before your patience (and the timer) runs out.</p>
-    <button id="start-btn">Start Browsing</button>
+    <h1 id="overlay-title">🪟 Zamknij okienko</h1>
+    <p id="overlay-desc">Chcesz tylko spokojnie poczytać artykuł, ale wyskoczyła przeklęta reklama. Zamknij wszystkie 5 etapów, zanim skończy się czas (i cierpliwość).</p>
+    <div class="btn-row">
+      <button id="start-daily-btn" class="action-btn daily">📅 Wyzwanie dnia</button>
+      <button id="start-btn" class="action-btn">Zwykła gra</button>
+    </div>
   </div>
 
   <script>
     const arena = document.getElementById('arena');
     const stageNumEl = document.getElementById('stage-num');
+    const modeBadgeEl = document.getElementById('mode-badge');
     const stageHintEl = document.getElementById('stage-hint');
     const timerEl = document.getElementById('timer');
     const overlay = document.getElementById('overlay');
     const overlayTitle = document.getElementById('overlay-title');
     const overlayDesc = document.getElementById('overlay-desc');
     const startBtn = document.getElementById('start-btn');
+    const startDailyBtn = document.getElementById('start-daily-btn');
 
     let stage = 1;
-    let timeLeft = 30.0;
+    let timeLeft = 300.0;
     let timerInterval = null;
     let animFrame = null;
+    let isDailyMode = false;
+    let rng = Math.random;
+    let activeStages = [];
 
-    const stages = [
+    // Generator liczb pseudolosowych oparty na dacie
+    function getTodayString() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function hashString(str) {
+      let h = 1779033703 ^ str.length;
+      for (let i = 0; i < str.length; i++) {
+        h = Math.imul(h ^ str.charCodeAt(i), 3432918353);
+        h = (h << 13) | (h >>> 19);
+      }
+      return function() {
+        h = Math.imul(h ^ (h >>> 16), 2246822507);
+        h = Math.imul(h ^ (h >>> 13), 3266489909);
+        return (h ^= h >>> 16) >>> 0;
+      };
+    }
+
+    function mulberry32(a) {
+      return function() {
+        let t = a += 0x6D2B79F5;
+        t = Math.imul(t ^ t >>> 15, t | 1);
+        t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+        return ((t ^ t >>> 14) >>> 0) / 4294967296;
+      };
+    }
+
+    const baseStages = [
       {
-        title: "🎉 CONGRATULATIONS!",
-        text: "You are the 1,000,000th visitor! Claim your free toaster now!",
-        hint: "Stage 1: It's a bit jumpy.",
+        title: "🎉 GRATULACJE!",
+        text: "Jesteś 1 000 000. odwiedzającym! Odbierz swój darmowy toster już teraz!",
+        hint: "Etap 1: Trochę nerwowe to okienko.",
         setup(popup, xBtn) {
           let dodges = 0;
+          const maxDodges = isDailyMode ? 3 + Math.floor(rng() * 3) : 4;
           xBtn.addEventListener('mouseenter', () => {
-            if (dodges < 4) {
+            if (dodges < maxDodges) {
               dodges++;
               movePopupRandom(popup);
             }
@@ -166,51 +216,54 @@
         }
       },
       {
-        title: "⚠️ VIRUS DETECTED (420)",
-        text: "Your mouse cursor is infected! Download MoreRAM.exe immediately.",
-        hint: "Stage 2: Find the REAL close button.",
+        title: "⚠️ WYKRYTO WIRUSA (2137)",
+        text: "Twój kursor jest zainfekowany! Pobierz WiecejRAMu.exe natychmiast.",
+        hint: "Etap 2: Znajdź PRAWDZIWY przycisk zamknięcia.",
         setup(popup, xBtn) {
-          for (let i = 0; i < 6; i++) {
+          const decoyCount = isDailyMode ? 6 + Math.floor(rng() * 4) : 6;
+          for (let i = 0; i < decoyCount; i++) {
             const decoy = document.createElement('button');
             decoy.className = 'close-btn decoy-btn';
             decoy.textContent = 'X';
-            decoy.style.top = (6 + Math.random() * 140) + 'px';
-            decoy.style.left = (10 + Math.random() * 270) + 'px';
+            decoy.style.top = (6 + rng() * 140) + 'px';
+            decoy.style.left = (10 + rng() * 270) + 'px';
             decoy.onclick = () => {
               timeLeft = Math.max(0, timeLeft - 2);
               decoy.textContent = '🤡';
             };
             popup.appendChild(decoy);
           }
-          xBtn.style.top = '135px';
-          xBtn.style.left = '12px';
+          xBtn.style.top = (25 + Math.floor(rng() * 115)) + 'px';
+          xBtn.style.left = (12 + Math.floor(rng() * 260)) + 'px';
         }
       },
       {
-        title: "🍪 WE VALUE YOUR PRIVACY",
-        text: "Accept 14,902 tracking cookies to continue breathing.",
-        hint: "Stage 3: The X button escaped the window!",
+        title: "🍪 SZANUJEMY PRYWATNOŚĆ",
+        text: "Zaakceptuj 14 902 pliki cookie, aby móc dalej oddychać.",
+        hint: "Etap 3: Przycisk X uciekł z okienka!",
         setup(popup, xBtn) {
-          arena.appendChild(xBtn); // Detach from popup!
-          let vx = 4.2, vy = 3.6;
-          let bx = 200, by = 200;
+          arena.appendChild(xBtn);
+          let vx = (rng() > 0.5 ? 1 : -1) * (3.8 + rng() * 1.4);
+          let vy = (rng() > 0.5 ? 1 : -1) * (3.2 + rng() * 1.4);
+          let bx = 80 + rng() * 200;
+          let by = 80 + rng() * 150;
           function bounce() {
             const maxX = arena.clientWidth - 30;
             const maxY = arena.clientHeight - 30;
             bx += vx; by += vy;
             if (bx <= 0 || bx >= maxX) vx *= -1;
             if (by <= 0 || by >= maxY) vy *= -1;
-            xBtn.style.left = bx + 'px';
-            xBtn.style.top = by + 'px';
+            xBtn.style.left = Math.max(0, Math.min(maxX, bx)) + 'px';
+            xBtn.style.top = Math.max(0, Math.min(maxY, by)) + 'px';
             animFrame = requestAnimationFrame(bounce);
           }
           bounce();
         }
       },
       {
-        title: "🔥 HOT SINGLES IN LOCALHOST",
-        text: "127.0.0.1 wants to connect with you right now!",
-        hint: "Stage 4: Shrink ray activated.",
+        title: "🔥 GORĄCE SINGLE W LOCALHOST",
+        text: "127.0.0.1 chce się z Tobą połączyć już teraz!",
+        hint: "Etap 4: Promień zmniejszający aktywny.",
         setup(popup, xBtn) {
           let scale = 1;
           xBtn.addEventListener('mouseenter', () => {
@@ -223,9 +276,9 @@
         }
       },
       {
-        title: "💀 FINAL BOSS: TERMS OF SERVICE",
-        text: "By closing this window you agree to give us your firstborn.",
-        hint: "Stage 5: Defeat all 3 windows!",
+        title: "💀 BOSS FINAŁOWY: REGULAMIN",
+        text: "Zamykając to okno, zgadzasz się oddać nam swój rower.",
+        hint: "Etap 5: Pokonaj wszystkie 3 okna!",
         multi: 3
       }
     ];
@@ -233,8 +286,8 @@
     function movePopupRandom(popup) {
       const maxX = Math.max(10, arena.clientWidth - 330);
       const maxY = Math.max(10, arena.clientHeight - 190);
-      popup.style.left = Math.floor(Math.random() * maxX) + 'px';
-      popup.style.top = Math.floor(Math.random() * maxY) + 'px';
+      popup.style.left = Math.floor(rng() * maxX) + 'px';
+      popup.style.top = Math.floor(rng() * maxY) + 'px';
     }
 
     function createPopup(cfg, onClose) {
@@ -242,12 +295,12 @@
       popup.className = 'popup';
       popup.innerHTML = `
         <div class="popup-header">
-          <span>Ad • Sponsored</span>
+          <span>Reklama • Sponsorowane</span>
         </div>
         <div class="popup-body">
           <h3>${cfg.title}</h3>
           <p>${cfg.text}</p>
-          <button class="fake-cta">CLAIM NOW</button>
+          <button class="fake-cta">ODBIERZ TERAZ</button>
         </div>
       `;
 
@@ -280,8 +333,8 @@
       stage = num;
       stageNumEl.textContent = stage;
 
-      const cfg = stages[stage - 1];
-      stageHintEl.textContent = cfg.hint;
+      const cfg = activeStages[stage - 1];
+      stageHintEl.textContent = isDailyMode ? cfg.hint.replace(/Etap \d+:/, `Etap ${stage}:`) : cfg.hint;
 
       if (cfg.multi) {
         let remaining = cfg.multi;
@@ -291,12 +344,12 @@
             if (remaining <= 0) winGame();
           });
           xBtn.addEventListener('mouseenter', () => {
-            if (Math.random() < 0.5) movePopupRandom(popup);
+            if (rng() < 0.5) movePopupRandom(popup);
           });
         }
       } else {
         const { popup, xBtn } = createPopup(cfg, () => {
-          if (stage < stages.length) {
+          if (stage < activeStages.length) {
             loadStage(stage + 1);
           } else {
             winGame();
@@ -306,8 +359,23 @@
       }
     }
 
-    function startGame() {
-      timeLeft = 30.0;
+    function startGame(daily) {
+      isDailyMode = daily;
+      if (daily) {
+        const today = getTodayString();
+        const seedFn = hashString('popup-' + today);
+        rng = mulberry32(seedFn());
+        modeBadgeEl.textContent = `(📅 ${today})`;
+        // Tasujemy pierwsze 4 etapy na podstawie dzisiejszej daty, boss zostaje na końcu
+        const firstFour = [...baseStages.slice(0, 4)].sort(() => rng() - 0.5);
+        activeStages = [...firstFour, baseStages[4]];
+      } else {
+        rng = Math.random;
+        modeBadgeEl.textContent = '';
+        activeStages = [...baseStages];
+      }
+
+      timeLeft = 300.0;
       overlay.classList.add('hidden');
       loadStage(1);
       clearInterval(timerInterval);
@@ -324,9 +392,9 @@
     function winGame() {
       clearInterval(timerInterval);
       cancelAnimationFrame(animFrame);
-      overlayTitle.textContent = "🏆 Ad Blocked!";
-      overlayDesc.textContent = `You closed every pop-up with ${timeLeft.toFixed(1)}s left on the clock. Peace at last.`;
-      startBtn.textContent = "Play Again";
+      const dailyInfo = isDailyMode ? ` (Wyzwanie dnia ${getTodayString()})` : '';
+      overlayTitle.textContent = "🏆 AdBlock Zadziałał!";
+      overlayDesc.textContent = `Zamknąłeś wszystkie okienka${dailyInfo}, mając jeszcze ${timeLeft.toFixed(1)}s w zapasie. Dobra, spoko.`;
       overlay.classList.remove('hidden');
     }
 
@@ -334,13 +402,13 @@
       clearInterval(timerInterval);
       cancelAnimationFrame(animFrame);
       arena.innerHTML = '';
-      overlayTitle.textContent = "💥 Browser Crashed!";
-      overlayDesc.textContent = "You ran out of time and accidentally installed 19 toolbars.";
-      startBtn.textContent = "Try Again";
+      overlayTitle.textContent = "💥 Przeglądarka padła!";
+      overlayDesc.textContent = "Skończył się czas i przypadkiem zainstalowałeś 19 pasków narzędzi w Internet Explorerze.";
       overlay.classList.remove('hidden');
     }
 
-    startBtn.onclick = startGame;
+    startBtn.onclick = () => startGame(false);
+    startDailyBtn.onclick = () => startGame(true);
   </script>
 </body>
 </html>

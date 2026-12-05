@@ -23,7 +23,7 @@ async function loadGames() {
       <div class="card-emoji">${game.emoji}</div>
       <div class="card-title">${game.title}</div>
       <div class="card-desc">${game.description}</div>
-      <div class="card-play">Play Now →</div>
+      <div class="card-play">Zagraj teraz →</div>
     `;
     card.onclick = () => launchGame(game);
     gamesGrid.appendChild(card);

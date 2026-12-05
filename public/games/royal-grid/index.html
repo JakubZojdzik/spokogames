@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="pl">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Royal Grid</title>
+  <title>Królewska Siatka</title>
   <style>
     :root {
       --bg: #0f172a;
@@ -13,6 +13,7 @@
       --muted: #94a3b8;
       --accent: #6366f1;
       --accent-hover: #4f46e5;
+      --daily: #0ea5e9;
       --danger: #ef4444;
     }
 
@@ -33,7 +34,7 @@
 
     .container {
       width: 100%;
-      max-width: 520px;
+      max-width: 540px;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -45,6 +46,8 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
       background: var(--panel);
       padding: 12px 16px;
       border-radius: 10px;
@@ -54,6 +57,7 @@
     .difficulty-tabs {
       display: flex;
       gap: 6px;
+      flex-wrap: wrap;
     }
 
     .tab {
@@ -72,6 +76,11 @@
       background: var(--accent);
       color: white;
       border-color: var(--accent);
+    }
+
+    .tab.daily-tab.active {
+      background: var(--daily);
+      border-color: var(--daily);
     }
 
     .stats {
@@ -93,6 +102,18 @@
     }
 
     .rules strong { color: var(--text); }
+
+    #daily-banner {
+      width: 100%;
+      background: rgba(14, 165, 233, 0.15);
+      border: 1px solid rgba(14, 165, 233, 0.45);
+      color: #7dd3fc;
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      text-align: center;
+    }
 
     #board-wrap {
       position: relative;
@@ -126,7 +147,6 @@
 
     .cell:hover { filter: brightness(1.08); }
 
-    /* Thick region borders */
     .cell.b-top { border-top: 3px solid #0f172a; }
     .cell.b-bottom { border-bottom: 3px solid #0f172a; }
     .cell.b-left { border-left: 3px solid #0f172a; }
@@ -195,6 +215,7 @@
     .btn:hover { background: #273549; }
     .btn.primary { background: var(--accent); border-color: var(--accent); }
     .btn.primary:hover { background: var(--accent-hover); }
+    .hidden { display: none !important; }
 
     #status-msg {
       min-height: 22px;
@@ -207,7 +228,7 @@
     #win-banner {
       position: absolute;
       inset: 0;
-      background: rgba(15, 23, 42, 0.92);
+      background: rgba(15, 23, 42, 0.93);
       border-radius: 10px;
       display: flex;
       flex-direction: column;
@@ -220,7 +241,6 @@
 
     #win-banner h2 { margin: 0 0 8px; font-size: 1.7rem; }
     #win-banner p { margin: 0 0 18px; color: #cbd5e1; }
-    .hidden { display: none !important; }
 
     @media (max-width: 460px) {
       .cell { width: 41px; height: 41px; font-size: 1.3rem; }
@@ -231,47 +251,50 @@
   <div class="container">
     <div class="header">
       <div class="difficulty-tabs">
-        <button class="tab active" data-size="6">6×6</button>
-        <button class="tab" data-size="7">7×7</button>
-        <button class="tab" data-size="8">8×8</button>
+        <button class="tab daily-tab active" data-mode="daily">📅 Wyzwanie dnia</button>
+        <button class="tab" data-mode="6">6×6</button>
+        <button class="tab" data-mode="7">7×7</button>
+        <button class="tab" data-mode="8">8×8</button>
       </div>
       <div class="stats">⏱ <span id="timer">00:00</span></div>
     </div>
 
+    <div id="daily-banner">📅 Wyzwanie dnia (<span id="daily-date"></span>) — ta sama plansza dla wszystkich!</div>
+
     <div class="rules">
-      <strong>Rules:</strong> Place <strong>1 Crown (👑)</strong> in every <strong>row</strong>, <strong>column</strong>, and <strong>color region</strong>.
-      Crowns <strong>cannot touch</strong>—not even diagonally.<br>
-      <em>Tip: Click or drag to mark <strong>×</strong>, click again for <strong>👑</strong>.</em>
+      <strong>Zasady:</strong> Umieść <strong>1 Koronę (👑)</strong> w każdym <strong>wierszu</strong>, <strong>kolumnie</strong> oraz <strong>kolorowym regionie</strong>.
+      Korony <strong>nie mogą się stykać</strong> — nawet na ukos.<br>
+      <em>Wskazówka: Kliknij lub przeciągnij, aby wstawić <strong>×</strong>, kliknij ponownie, aby postawić <strong>👑</strong>.</em>
     </div>
 
     <div id="board-wrap">
       <div id="board"></div>
       <div id="win-banner" class="hidden">
-        <h2>👑 Solved!</h2>
-        <p id="win-time">Completed in 00:00</p>
-        <button id="next-puzzle-btn" class="btn primary" style="flex:none; padding: 10px 24px;">Next Puzzle →</button>
+        <h2>👑 Rozwiązano!</h2>
+        <p id="win-time">Ukończono w 00:00</p>
+        <button id="next-puzzle-btn" class="btn primary" style="flex:none; padding: 10px 24px;">Następna plansza →</button>
       </div>
     </div>
 
     <div id="status-msg"></div>
 
     <div class="controls">
-      <button id="clear-btn" class="btn">Clear Board</button>
-      <button id="check-btn" class="btn">Check Mistakes</button>
-      <button id="new-btn" class="btn primary">New Puzzle</button>
+      <button id="clear-btn" class="btn">Wyczyść planszę</button>
+      <button id="check-btn" class="btn">Sprawdź błędy</button>
+      <button id="new-btn" class="btn primary hidden">Nowa plansza</button>
     </div>
   </div>
 
   <script>
     const PALETTE = [
-      '#fca5a5', // soft red
-      '#93c5fd', // soft blue
-      '#86efac', // soft green
-      '#fde047', // soft yellow
-      '#d8b4fe', // soft purple
-      '#fdba74', // soft orange
-      '#5eead4', // soft teal
-      '#f9a8d4'  // soft pink
+      '#fca5a5', // czerwony
+      '#93c5fd', // niebieski
+      '#86efac', // zielony
+      '#fde047', // żółty
+      '#d8b4fe', // fioletowy
+      '#fdba74', // pomarańczowy
+      '#5eead4', // morski
+      '#f9a8d4'  // różowy
     ];
 
     const boardEl = document.getElementById('board');
@@ -279,26 +302,59 @@
     const statusEl = document.getElementById('status-msg');
     const winBanner = document.getElementById('win-banner');
     const winTimeEl = document.getElementById('win-time');
+    const dailyBanner = document.getElementById('daily-banner');
+    const dailyDateEl = document.getElementById('daily-date');
+    const newBtn = document.getElementById('new-btn');
+    const nextPuzzleBtn = document.getElementById('next-puzzle-btn');
 
-    let N = 6;
-    let solution = []; // solution[r] = c
-    let regions = [];  // regions[r][c] = 0..N-1
-    let state = [];    // 0 = empty, 1 = X, 2 = Crown
+    let mode = 'daily';
+    let N = 7;
+    let solution = [];
+    let regions = [];
+    let state = [];
     let mistakes = new Set();
 
     let seconds = 0;
     let timerId = null;
     let isDragging = false;
-    let dragMode = null; // 'addX' or 'removeX'
+    let dragMode = null;
 
-    // --- Puzzle Generator (Guarantees Unique Logic Solution) ---
-    function generateValidQueens(n) {
+    // --- Seeded PRNG dla Wyzwania Dnia ---
+    function getTodayString() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function hashString(str) {
+      let h = 1779033703 ^ str.length;
+      for (let i = 0; i < str.length; i++) {
+        h = Math.imul(h ^ str.charCodeAt(i), 3432918353);
+        h = (h << 13) | (h >>> 19);
+      }
+      return function() {
+        h = Math.imul(h ^ (h >>> 16), 2246822507);
+        h = Math.imul(h ^ (h >>> 13), 3266489909);
+        return (h ^= h >>> 16) >>> 0;
+      };
+    }
+
+    function mulberry32(a) {
+      return function() {
+        let t = a += 0x6D2B79F5;
+        t = Math.imul(t ^ t >>> 15, t | 1);
+        t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+        return ((t ^ t >>> 14) >>> 0) / 4294967296;
+      };
+    }
+
+    // --- Generator plansz z gwarancją 1 unikalnego rozwiązania ---
+    function generateValidQueens(n, rng) {
       const cols = new Array(n).fill(-1);
       const used = new Array(n).fill(false);
 
       function backtrack(r) {
         if (r === n) return true;
-        const order = [...Array(n).keys()].sort(() => Math.random() - 0.5);
+        const order = [...Array(n).keys()].sort(() => rng() - 0.5);
         for (const c of order) {
           if (used[c]) continue;
           if (r > 0 && Math.abs(c - cols[r - 1]) <= 1) continue;
@@ -313,7 +369,7 @@
       return cols;
     }
 
-    function generateRegions(n, queens) {
+    function generateRegions(n, queens, rng) {
       const grid = Array.from({ length: n }, () => new Array(n).fill(-1));
       const sizes = new Array(n).fill(1);
       for (let r = 0; r < n; r++) {
@@ -324,7 +380,6 @@
       const dirs = [[1,0], [-1,0], [0,1], [0,-1]];
 
       while (unassigned > 0) {
-        // Pick smaller regions more often so shapes stay organic and tricky
         const candidates = [];
         for (let r = 0; r < n; r++) {
           for (let c = 0; c < n; c++) {
@@ -346,7 +401,7 @@
             }
           }
         }
-        const pick = candidates[Math.floor(Math.random() * candidates.length)];
+        const pick = candidates[Math.floor(rng() * candidates.length)];
         grid[pick.r][pick.c] = pick.reg;
         sizes[pick.reg]++;
         unassigned--;
@@ -383,20 +438,19 @@
       return count === 1;
     }
 
-    function createPuzzle(n) {
+    function createPuzzle(n, rng) {
       for (let attempt = 0; attempt < 400; attempt++) {
-        const q = generateValidQueens(n);
-        const regs = generateRegions(n, q);
+        const q = generateValidQueens(n, rng);
+        const regs = generateRegions(n, q, rng);
         if (hasUniqueSolution(n, regs)) {
           return { queens: q, regions: regs };
         }
       }
-      // Fallback (rarely reached)
-      const q = generateValidQueens(n);
-      return { queens: q, regions: generateRegions(n, q) };
+      const q = generateValidQueens(n, rng);
+      return { queens: q, regions: generateRegions(n, q, rng) };
     }
 
-    // --- UI & Game Logic ---
+    // --- Interfejs i logika gry ---
     function formatTime(sec) {
       const m = String(Math.floor(sec / 60)).padStart(2, '0');
       const s = String(sec % 60).padStart(2, '0');
@@ -418,7 +472,24 @@
       statusEl.textContent = '';
       mistakes.clear();
 
-      const puzzle = createPuzzle(N);
+      let rng = Math.random;
+      if (mode === 'daily') {
+        N = 7;
+        const today = getTodayString();
+        dailyDateEl.textContent = today;
+        dailyBanner.classList.remove('hidden');
+        newBtn.classList.add('hidden');
+        nextPuzzleBtn.textContent = 'Zagraj w trybie dowolnym (7×7) →';
+        const seedFn = hashString('royal-grid-' + today);
+        rng = mulberry32(seedFn());
+      } else {
+        N = Number(mode);
+        dailyBanner.classList.add('hidden');
+        newBtn.classList.remove('hidden');
+        nextPuzzleBtn.textContent = 'Następna plansza →';
+      }
+
+      const puzzle = createPuzzle(N, rng);
       solution = puzzle.queens;
       regions = puzzle.regions;
       state = Array.from({ length: N }, () => new Array(N).fill(0));
@@ -476,7 +547,6 @@
           cell.className = 'cell';
           cell.style.backgroundColor = PALETTE[regions[r][c] % PALETTE.length];
 
-          // Region borders
           if (r === 0 || regions[r - 1][c] !== regions[r][c]) cell.classList.add('b-top');
           if (r === N - 1 || regions[r + 1][c] !== regions[r][c]) cell.classList.add('b-bottom');
           if (c === 0 || regions[r][c - 1] !== regions[r][c]) cell.classList.add('b-left');
@@ -498,17 +568,14 @@
             statusEl.textContent = '';
 
             if (e.button === 2) {
-              // Right click toggles X directly
               state[r][c] = state[r][c] === 1 ? 0 : 1;
               renderBoard();
               return;
             }
 
-            // Cycle: Empty (0) -> X (1) -> Crown (2) -> Empty (0)
             const prev = state[r][c];
             state[r][c] = (prev + 1) % 3;
 
-            // Enable drag-painting X's if user just placed or cleared an X
             if (prev === 0) {
               isDragging = true;
               dragMode = 'addX';
@@ -542,7 +609,10 @@
       renderBoard();
       if (checkWin(conflicts)) {
         clearInterval(timerId);
-        winTimeEl.textContent = `Solved ${N}×${N} in ${formatTime(seconds)}`;
+        const label = mode === 'daily'
+          ? `Wyzwanie dnia (${getTodayString()}) ukończone w ${formatTime(seconds)}! Dobra, spoko.`
+          : `Plansza ${N}×${N} rozwiązana w ${formatTime(seconds)}!`;
+        winTimeEl.textContent = label;
         winBanner.classList.remove('hidden');
       }
     }
@@ -552,12 +622,12 @@
       dragMode = null;
     });
 
-    // Controls
+    // Zakładki i przyciski
     document.querySelectorAll('.tab').forEach(tab => {
       tab.onclick = () => {
         document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
         tab.classList.add('active');
-        N = Number(tab.dataset.size);
+        mode = tab.dataset.mode;
         newGame();
       };
     });
@@ -579,13 +649,21 @@
         }
       }
       statusEl.textContent = mistakes.size === 0
-        ? 'No mistakes so far!'
-        : `Highlighted ${mistakes.size} incorrect mark(s).`;
+        ? 'Brak błędów jak na razie!'
+        : `Podświetlono błędne oznaczenia: ${mistakes.size}.`;
       renderBoard();
     };
 
-    document.getElementById('new-btn').onclick = newGame;
-    document.getElementById('next-puzzle-btn').onclick = newGame;
+    newBtn.onclick = newGame;
+
+    nextPuzzleBtn.onclick = () => {
+      if (mode === 'daily') {
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        document.querySelector('.tab[data-mode="7"]').classList.add('active');
+        mode = '7';
+      }
+      newGame();
+    };
 
     newGame();
   </script>

@@ -9,7 +9,7 @@ const GAMES_DIR = path.join(__dirname, 'public', 'games');
 fs.mkdirSync(GAMES_DIR, { recursive: true });
 app.use(express.static(path.join(__dirname, 'public')));
 
-// Auto-discover any folder in public/games containing an index.html
+// Automatyczne wykrywanie folderów w public/games zawierających index.html
 app.get('/api/games', (req, res) => {
   const folders = fs.readdirSync(GAMES_DIR, { withFileTypes: true })
     .filter(dirent => dirent.isDirectory());
@@ -22,7 +22,7 @@ app.get('/api/games', (req, res) => {
 
     let meta = {
       title: folder.name.replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase()),
-      description: 'A browser mini-game.',
+      description: 'Mini-gra przeglądarkowa.',
       emoji: '🕹️'
     };
 
@@ -31,7 +31,7 @@ app.get('/api/games', (req, res) => {
       try {
         meta = { ...meta, ...JSON.parse(fs.readFileSync(metaPath, 'utf8')) };
       } catch (e) {
-        console.error(`Invalid meta.json in ${folder.name}`);
+        console.error(`Nieprawidłowy plik meta.json w ${folder.name}`);
       }
     }
 
@@ -46,5 +46,5 @@ app.get('/api/games', (req, res) => {
 });
 
 app.listen(PORT, () => {
-  console.log(`Games Hub running at http://localhost:${PORT}`);
+  console.log(`spokogames działa na porcie ${PORT}`);
 });

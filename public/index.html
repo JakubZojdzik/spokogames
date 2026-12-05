@@ -1,32 +1,35 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="pl">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Arcade Hub</title>
+  <title>spokogames — dobra, spoko</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <!-- Main Menu View -->
+  <!-- Widok główny (Menu) -->
   <div id="hub-view">
     <header class="topbar">
-      <h1>👾 Arcade Hub</h1>
+      <div class="brand">
+        <h1>👾 spokogames</h1>
+        <span class="motto">dobra, spoko</span>
+      </div>
     </header>
 
     <main>
       <div id="games-grid" class="grid"></div>
-      <p id="empty-state" class="empty hidden">No games available right now.</p>
+      <p id="empty-state" class="empty hidden">Brak dostępnych gier.</p>
     </main>
   </div>
 
-  <!-- Active Game Player View -->
+  <!-- Widok aktywnej gry -->
   <div id="player-view" class="hidden">
     <div class="player-bar">
-      <button id="back-btn" class="btn">← Back to Menu</button>
-      <span id="active-game-title">Game Title</span>
+      <button id="back-btn" class="btn">← Wróć do menu</button>
+      <span id="active-game-title">Tytuł gry</span>
       <div class="player-actions">
         <button id="reload-btn" class="btn">↻ Restart</button>
-        <button id="fullscreen-btn" class="btn">⛶ Fullscreen</button>
+        <button id="fullscreen-btn" class="btn">⛶ Pełny ekran</button>
       </div>
     </div>
     <iframe id="game-frame" src="" allowfullscreen></iframe>
